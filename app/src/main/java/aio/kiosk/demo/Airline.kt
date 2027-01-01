@@ -384,7 +384,7 @@ fun AirSeats(k: Kiosk) = Column(Modifier.fillMaxSize()) {
         }
     }
 
-    Column(Modifier.weight(1f).padding(top = 12.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.width(420.dp).clip(RoundedCornerShape(topStart = 80.dp, topEnd = 80.dp, bottomStart = 6.dp, bottomEnd = 6.dp))
             .background(Color.White).padding(top = 34.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Eyebrow("Front of aircraft")
