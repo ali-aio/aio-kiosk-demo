@@ -12,8 +12,8 @@ android {
         applicationId = "aio.kiosk.demo"
         minSdk = 26 // variable-font axes
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
     }
 
     // One key for every build, so a new APK installs over the old one.

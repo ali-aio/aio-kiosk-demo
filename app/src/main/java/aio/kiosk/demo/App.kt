@@ -76,7 +76,8 @@ private val RETAIL_SLIDES = listOf(
 private val RETAIL_IMG = listOf(R.drawable.hero_sneakers to 0.24f, R.drawable.hero_store to 0f, R.drawable.hero_rack to -0.2f)
 private const val RETAIL_TICKER = "Free delivery over \$50   ◆   New in: Dune foam runner   ◆   Members save 10% on sneakers   ◆   " +
     "Collect at counter 3 in five minutes   ◆   Need a fitting? A team member is one tap away   ◆   "
-private const val IDLE_AFTER_MS = 75_000
+/** Health details clear sooner than a shopping bag does. */
+private fun idleAfterMs(m: Mode) = if (m == Mode.Health) 45_000 else 75_000
 
 @Composable
 fun KioskApp(k: Kiosk) {
@@ -84,8 +85,8 @@ fun KioskApp(k: Kiosk) {
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
-            val idle = System.currentTimeMillis() - k.lastTouch > IDLE_AFTER_MS
-            if (idle && k.scr != Scr.Attract && k.scr != Scr.Done && k.ov == null) k.ov = Ov.Idle
+            val idle = System.currentTimeMillis() - k.lastTouch > idleAfterMs(k.mode)
+            if (idle && k.scr != Scr.Attract && k.scr != Scr.Done && k.ov != Ov.Idle && k.ov != Ov.Presenter) k.ov = Ov.Idle
         }
     }
     BoxWithConstraints(
@@ -106,8 +107,18 @@ fun KioskApp(k: Kiosk) {
                     },
                 ) { s ->
                     when (s) {
-                        Scr.Attract -> if (k.mode == Mode.Airline) Attract(k, AIR_SLIDES, AIR_IMG, AIR_TICKER, "Lisbon · Terminal 1") else Attract(k)
-                        Scr.Home -> if (k.mode == Mode.Airline) AirHome(k) else Home(k)
+                        Scr.Attract -> when (k.mode) {
+                            Mode.Retail -> Attract(k)
+                            Mode.Airline -> Attract(k, AIR_SLIDES, AIR_IMG, AIR_TICKER, "Lisbon · Terminal 1")
+                            Mode.Health -> Attract(k, CARE_SLIDES, CARE_IMG, CARE_TICKER, "Main entrance")
+                        }
+                        Scr.Home -> when (k.mode) { Mode.Retail -> Home(k); Mode.Airline -> AirHome(k); Mode.Health -> CareHome(k) }
+                        Scr.Who -> CareWho(k)
+                        Scr.Visit -> CareVisit(k)
+                        Scr.Ask -> CareAsk(k)
+                        Scr.Agree -> CareAgree(k)
+                        Scr.WalkIn -> CareWalkIn(k)
+                        Scr.Places -> CarePlaces(k)
                         Scr.Find -> AirFind(k)
                         Scr.Trip -> AirTrip(k)
                         Scr.Seats -> AirSeats(k)
@@ -124,7 +135,7 @@ fun KioskApp(k: Kiosk) {
                         Scr.Fulfil -> Fulfil(k)
                         Scr.Contact -> Contact(k)
                         Scr.Pay -> Pay(k)
-                        Scr.Done -> if (k.mode == Mode.Airline) AirDone(k) else Done(k)
+                        Scr.Done -> when (k.mode) { Mode.Retail -> Done(k); Mode.Airline -> AirDone(k); Mode.Health -> CareDone(k) }
                     }
                 }
             }
@@ -134,11 +145,18 @@ fun KioskApp(k: Kiosk) {
         ToastBar(k, Modifier.align(Alignment.BottomCenter))
         when (k.ov) {
             Ov.Help -> Sheet(k) {
-                Eyebrow(if (k.mode == Mode.Airline) "Kiosk 14 · check-in hall B" else "Kiosk 2 · by the entrance")
+                Eyebrow(when (k.mode) { Mode.Retail -> "Kiosk 2 · by the entrance"; Mode.Airline -> "Kiosk 14 · check-in hall B"; Mode.Health -> "Kiosk 1 · main entrance" })
                 Disp("Someone is on the way", 58, modifier = Modifier.padding(top = 8.dp))
-                Tx((if (k.mode == Mode.Airline) "An agent" else "The floor team") + " has been told you are here. It usually takes under 2 minutes.", 16, Mute,
+                Tx(when (k.mode) { Mode.Retail -> "The floor team"; Mode.Airline -> "An agent"; Mode.Health -> "The front desk" } + " has been told you are here. It usually takes under 2 minutes.", 16, Mute,
                     modifier = Modifier.padding(top = 10.dp, bottom = 20.dp))
                 BigBtn("OK", bg = Ink, fg = Color.White, center = true) { k.ov = null }
+            }
+            Ov.Urgent -> Sheet(k) {
+                Eyebrow("Kiosk 1 · main entrance")
+                Disp("Stay here.\nA nurse is coming", 58, modifier = Modifier.padding(top = 8.dp))
+                Tx("Sit down if you can. If you are with someone, ask them to stay with you.", 16, Mute, modifier = Modifier.padding(top = 10.dp))
+                Tx("Demo only: no alert is sent from this screen.", 13, Mute, B6, Modifier.padding(top = 8.dp, bottom = 20.dp))
+                BigBtn("Close", bg = Ink, fg = Color.White, center = true) { k.ov = null }
             }
             Ov.Idle -> Sheet(k) {
                 var n by remember { mutableIntStateOf(15) }
@@ -244,6 +262,7 @@ private fun Presenter(k: Kiosk) = Sheet(k) {
     Spacer(Modifier.height(8.dp))
     val controls = listOf(
         if (k.mode == Mode.Airline) "Sample booking" to { k.air.load(); k.go(Scr.Trip) }
+        else if (k.mode == Mode.Health) "Sample patient" to { k.care.load(); k.go(Scr.Visit) }
         else (if (k.member) "● Member signed in" else "Member signed in") to { k.member = !k.member },
         (if (k.reach) "● Reach mode" else "Reach mode") to { k.reach = !k.reach },
         "Simulate card tap" to { k.ov = null; k.cardTap() },
@@ -293,7 +312,7 @@ private fun Attract(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 40.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 26.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Logo(k, Color.White)
             Eyebrow(place, Color(0xD9FFFFFF))
         }

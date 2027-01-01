@@ -153,6 +153,14 @@ private val ICONS = mapOf(
     "walk" to listOf("M11 4 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0", "M12.5 8 L10 14 L13 17 V21", "M10 14 L7 21", "M12.5 8 L16 11 H18.5"),
     "star" to listOf("M12 3 L14.6 9 L21 9.6 L16.2 13.8 L17.7 20 L12 16.6 L6.3 20 L7.8 13.8 L3 9.6 L9.4 9 Z"),
     "cup" to listOf("M5 8 H17 V14 a4 4 0 0 1 -4 4 H9 a4 4 0 0 1 -4 -4 Z", "M17 10 H19.5 V13 H17", "M5 21 H17"),
+    "heat" to listOf("M9.5 4 a2.5 2.5 0 0 1 5 0 V13.5 a4.5 4.5 0 1 1 -5 0 Z", "M12 9 V16"),
+    "needle" to listOf("M14 4 L20 10", "M17 7 L8 16 L5.5 18.5", "M12.5 5.5 L18.5 11.5", "M14.5 7.5 L7 15 L9 17 L16.5 9.5", "M5.5 18.5 L3.5 20.5"),
+    "drop" to listOf("M12 3 C15 7.5 18 11 18 14.5 a6 6 0 0 1 -12 0 C6 11 9 7.5 12 3 Z"),
+    "plaster" to listOf("M3 8.5 H21 V15.5 H3 Z", "M8.5 8.5 V15.5", "M15.5 8.5 V15.5", "M12 11 h0.01", "M12 13.5 h0.01"),
+    "pill" to listOf("M7.5 7 H16.5 a5 5 0 0 1 0 10 H7.5 a5 5 0 0 1 0 -10 Z", "M12 7 V17"),
+    "chat" to listOf("M4 5 H20 V16 H11 L7 20 V16 H4 Z", "M8 9 H16", "M8 12 H13"),
+    "map" to listOf("M12 21 C8 16 6 13 6 9.5 a6 6 0 0 1 12 0 C18 13 16 16 12 21 Z", "M10 9.5 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0"),
+    "alert" to listOf("M12 3.5 L21.5 20 H2.5 Z", "M12 10 V14.5", "M12 17 h0.01"),
     "bolt" to listOf("M13 2 L5 13 H11 L10 22 L19 10 H13 Z"),
 )
 
@@ -208,7 +216,9 @@ fun SrcLine(src: Src, modifier: Modifier = Modifier) = Row(modifier, verticalAli
 @Composable
 fun Logo(k: Kiosk, color: Color = Ink, size: Int = 16) = Row(
     // Long press opens the presenter panel.
-    Modifier.combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { k.ov = Ov.Presenter }) {},
+    Modifier.combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { k.ov = Ov.Presenter }) {
+        if (k.scr == Scr.Attract) k.go(Scr.Home)
+    }.padding(top = 14.dp, bottom = 14.dp, end = 28.dp), // the padding is there to make a finger-sized target
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(9.dp).background(Hi))
@@ -252,6 +262,7 @@ fun TopBar(k: Kiosk, dark: Boolean = false) {
             if (k.member && !dark) { MemberChip("Sam"); Spacer(Modifier.width(12.dp)) }
             if (!dark && k.mode == Mode.Retail) BagButton(k)
             if (!dark && k.mode == Mode.Airline && k.air.loaded) MemberChip("${FLIGHT.no} · ${FLIGHT.dep}")
+            if (!dark && k.mode == Mode.Health && k.care.loaded) MemberChip("Number ${k.care.ticket}")
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) DarkLine else Rule))
     }

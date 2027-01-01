@@ -179,7 +179,7 @@ private fun Initials(name: String, on: Boolean = false) =
 
 /** Progress through check-in: four equal bars under the top bar. */
 @Composable
-private fun Steps(step: Int) = Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 14.dp), Arrangement.spacedBy(5.dp)) {
+fun Steps(step: Int) = Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 14.dp), Arrangement.spacedBy(5.dp)) {
     repeat(4) { i -> Box(Modifier.weight(1f).height(4.dp).background(if (i <= step) Ink else Rule)) }
 }
 
@@ -192,7 +192,7 @@ fun AirHome(k: Kiosk) = Column(Modifier.fillMaxSize().verticalScroll(rememberScr
         Box(Modifier.fillMaxWidth().height(394.dp)) {
             Photo(R.drawable.air_sunset, Modifier.fillMaxSize(), h = 0.5f)
             Box(Modifier.fillMaxSize().background(PhotoShade))
-            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 22.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Logo(k, Color.White)
                 Eyebrow("Lisbon · Terminal 1", Color(0xD9FFFFFF))
             }

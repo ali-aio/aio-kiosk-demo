@@ -7,7 +7,7 @@ own sample brand and accent colour:
 
 - **Retail**: a store called Kestrel.
 - **Airline**: check-in for an airline called Tern.
-- Healthcare comes next.
+- **Healthcare**: patient check-in for a clinic called Linden.
 
 Switch mode from the presenter panel. The app reopens in the mode it was last in.
 
@@ -21,7 +21,7 @@ no money moves.
 Idle loop, home, browse, product page with stock by size (in this store, a nearby store, online),
 aisle map, price check, offers, member sign-in by phone, bag, collect or deliver, receipt number,
 tap to pay, order ticket. Also: call staff, reach mode for seated use, and a privacy timeout that
-clears the session after 75 seconds without a touch.
+clears the session after 75 seconds without a touch plus a 15 second warning.
 
 ### Airline
 
@@ -30,6 +30,20 @@ seat map with paid rows, extra bags, extras (fast track, priority boarding, loun
 goods confirmation, tap to pay, boarding passes as codes to scan with a phone, gate and bag-drop
 directions. The kiosk has no printer, so passes go to the phone and bag tags are fitted at the
 counter. With nothing to pay, check-in completes without the pay screen.
+
+### Healthcare
+
+Idle loop, home with waiting times, identity check (date of birth and last 4 digits of the mobile
+number), appointment and details to confirm, three health questions, consent, co-pay now or at the
+desk, and a queue number with the waiting area. Patients without an appointment pick a reason and
+join the walk-in queue. There is also a clinic directory.
+
+Patients are called by number, and contact details are partly hidden on screen. The session clears
+after 45 seconds without a touch plus a 15 second warning, against 75 in the other modes. A "yes"
+to the symptoms question changes the waiting area and asks for a mask.
+
+The emergency bar shows what a live kiosk would do. It sends no alert. This is a sales demo and is
+not for use with real patients or real patient data.
 
 ## NFC
 
@@ -72,6 +86,7 @@ Install: `adb install -r app-release.apk`
   - `App.kt`: shell and the shopping screens
   - `Checkout.kt`: price check, offers, member, bag and checkout screens
   - `Airline.kt`: airline data, check-in state and screens
+  - `Health.kt`: clinic data, patient check-in state and screens
 - `app/src/main/res/drawable-nodpi/`: photos
 - `prototype/`: the earlier browser version of the same design, kept for quick sharing
 

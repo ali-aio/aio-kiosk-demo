@@ -11,7 +11,8 @@ import kotlinx.coroutines.launch
 
 /** The vertical being shown. Each has its own sample brand and accent colour. */
 enum class Mode(val label: String, val brand: String, val accent: Long) {
-    Retail("Retail", "KESTREL", 0xFFFFD60A), Airline("Airline", "TERN", 0xFFFF6A3D)
+    Retail("Retail", "KESTREL", 0xFFFFD60A), Airline("Airline", "TERN", 0xFFFF6A3D),
+    Health("Healthcare", "LINDEN", 0xFF7BE0C3)
 }
 
 /** [mode] is null for screens every vertical has. */
@@ -23,6 +24,8 @@ enum class Scr(val label: String, val mode: Mode? = null) {
     Find("Find booking", Mode.Airline), Trip("Trip", Mode.Airline), Seats("Seats", Mode.Airline),
     Bags("Bags", Mode.Airline), Extras("Extras", Mode.Airline), Review("Review", Mode.Airline),
     Flights("Departures", Mode.Airline),
+    Who("Identify", Mode.Health), Visit("Appointment", Mode.Health), Ask("Questions", Mode.Health),
+    Agree("Consent", Mode.Health), WalkIn("Walk in", Mode.Health), Places("Directory", Mode.Health),
     Pay("Pay"), Done("Done")
 }
 
@@ -31,7 +34,7 @@ enum class Src(val label: String) {
     Here("In this store"), Near("From Riverside store"), Online("From the online warehouse")
 }
 
-enum class Ov { Help, Idle, Presenter }
+enum class Ov { Help, Urgent, Idle, Presenter }
 enum class TapState { Idle, Busy, Ok }
 
 const val NEAR = -1
@@ -113,6 +116,7 @@ class Kiosk(private val scope: CoroutineScope) {
     var mode by mutableStateOf(Mode.Retail)
         private set
     val air = Air()
+    val care = Care()
     var onMode: (Mode) -> Unit = {}
     private val hist = ArrayDeque<Scr>()
 
@@ -148,7 +152,11 @@ class Kiosk(private val scope: CoroutineScope) {
     val ships get() = deliver || bag.any { it.src != Src.Here }
     val delivery get() = if (ships && sub < 50) 4.9 else 0.0
     val total get() = sub + delivery
-    val payTotal get() = if (mode == Mode.Airline) air.total.toDouble() else total
+    val payTotal get() = when (mode) {
+        Mode.Retail -> total
+        Mode.Airline -> air.total.toDouble()
+        Mode.Health -> care.total.toDouble()
+    }
 
     fun switchTo(m: Mode) {
         mode = m
@@ -169,6 +177,10 @@ class Kiosk(private val scope: CoroutineScope) {
         if (to.mode != null && to.mode != mode) return
         if (mode == Mode.Retail && to in listOf(Scr.Fulfil, Scr.Contact, Scr.Pay, Scr.Done) && bag.isEmpty()) demoBag()
         if (mode == Mode.Airline && to !in listOf(Scr.Home, Scr.Find, Scr.Flights) && !air.loaded) air.load()
+        if (mode == Mode.Health) {
+            if (to !in listOf(Scr.Home, Scr.Who, Scr.WalkIn, Scr.Places) && !care.loaded) care.load()
+            if (to == Scr.Pay) care.payNow = true
+        }
         ov = null
         tap = TapState.Idle
         scr = to
@@ -182,6 +194,7 @@ class Kiosk(private val scope: CoroutineScope) {
         member = false; deliver = false; phone = ""; mphone = ""; hereOnly = false
         ov = null; tap = TapState.Idle; scan = null
         air.reset()
+        care.reset()
         scr = Scr.Attract
     }
 
@@ -220,7 +233,7 @@ class Kiosk(private val scope: CoroutineScope) {
     fun cardTap() {
         touched()
         if (scr != Scr.Pay) {
-            if (ov == null) say("Card tap is for payment. Go to checkout to pay.")
+            if (ov == null) say(if (mode == Mode.Retail) "Card tap is for payment. Go to checkout to pay." else "Card tap is for payment. You can pay at the last step.")
             return
         }
         if (tap != TapState.Idle) return
