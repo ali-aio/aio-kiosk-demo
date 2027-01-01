@@ -45,6 +45,10 @@ class MainActivity : ComponentActivity() {
 
         nfc = NfcAdapter.getDefaultAdapter(this)
         tone = runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90) }.getOrNull()
+        // The kiosk comes back in the vertical it was last showing.
+        val prefs = getSharedPreferences("demo", MODE_PRIVATE)
+        Mode.entries.firstOrNull { it.name == prefs.getString("mode", null) }?.let(kiosk::switchTo)
+        kiosk.onMode = { prefs.edit().putString("mode", it.name).apply() }
         kiosk.onApproved = { runCatching { tone?.startTone(ToneGenerator.TONE_PROP_ACK, 180) } }
 
         setContent {

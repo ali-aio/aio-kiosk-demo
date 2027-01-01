@@ -27,7 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -65,7 +68,9 @@ val Paper = Color(0xFFECEEEA)
 val Mute = Color(0xFF5F6965)
 val Soft = Color(0xFF39423E)
 val Rule = Color(0xFFCFD4CF)
-val Hi = Color(0xFFFFD60A)
+/** Accent of the vertical on screen. Every action uses it. */
+var accent by mutableStateOf(Color(0xFFFFD60A))
+val Hi: Color get() = accent
 val Ok = Color(0xFF0B8A52)
 val NearC = Color(0xFFC77700)
 val OffC = Color(0xFF6F7A86)
@@ -142,6 +147,13 @@ private val ICONS = mapOf(
     "truck" to listOf("M2 6 H13 V16 H2 Z", "M13 10 H18 L21 13 V16 H13 Z",
         "M4.7 17.5 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0", "M15.2 17.5 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0"),
     "phone" to listOf("M7 2.5 H17 V21.5 H7 Z", "M11 18 H13"),
+    "plane" to listOf("M12 2 L13.5 9 L22 14 V16 L13.5 13.5 L13 19 L16 21 V22 L12 21 L8 22 V21 L11 19 L10.5 13.5 L2 16 V14 L10.5 9 Z"),
+    "case" to listOf("M5 7 H19 V20 H5 Z", "M9 7 V4 H15 V7", "M9 11 V16", "M15 11 V16"),
+    "clock" to listOf("M3 12 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0", "M12 7 V12 L15.5 14"),
+    "walk" to listOf("M11 4 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0", "M12.5 8 L10 14 L13 17 V21", "M10 14 L7 21", "M12.5 8 L16 11 H18.5"),
+    "star" to listOf("M12 3 L14.6 9 L21 9.6 L16.2 13.8 L17.7 20 L12 16.6 L6.3 20 L7.8 13.8 L3 9.6 L9.4 9 Z"),
+    "cup" to listOf("M5 8 H17 V14 a4 4 0 0 1 -4 4 H9 a4 4 0 0 1 -4 -4 Z", "M17 10 H19.5 V13 H17", "M5 21 H17"),
+    "bolt" to listOf("M13 2 L5 13 H11 L10 22 L19 10 H13 Z"),
 )
 
 @Composable
@@ -201,7 +213,7 @@ fun Logo(k: Kiosk, color: Color = Ink, size: Int = 16) = Row(
 ) {
     Box(Modifier.size(9.dp).background(Hi))
     Spacer(Modifier.width(9.dp))
-    Tx("KESTREL", size, color, LOGO, ls = 0.16f, lh = 1f)
+    Tx(k.mode.brand, size, color, LOGO, ls = 0.16f, lh = 1f)
 }
 
 @Composable
@@ -238,7 +250,8 @@ fun TopBar(k: Kiosk, dark: Boolean = false) {
             Logo(k, fg)
             Spacer(Modifier.weight(1f))
             if (k.member && !dark) { MemberChip("Sam"); Spacer(Modifier.width(12.dp)) }
-            if (!dark) BagButton(k)
+            if (!dark && k.mode == Mode.Retail) BagButton(k)
+            if (!dark && k.mode == Mode.Airline && k.air.loaded) MemberChip("${FLIGHT.no} · ${FLIGHT.dep}")
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) DarkLine else Rule))
     }

@@ -9,10 +9,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class Scr(val label: String) {
-    Attract("Idle loop"), Home("Home"), Browse("Browse"), Product("Product"), Price("Price check"),
-    Offers("Offers"), Member("Member sign-in"), Bag("Bag"), Fulfil("Collect / deliver"),
-    Contact("Receipt number"), Pay("Pay"), Done("Done")
+/** The vertical being shown. Each has its own sample brand and accent colour. */
+enum class Mode(val label: String, val brand: String, val accent: Long) {
+    Retail("Retail", "KESTREL", 0xFFFFD60A), Airline("Airline", "TERN", 0xFFFF6A3D)
+}
+
+/** [mode] is null for screens every vertical has. */
+enum class Scr(val label: String, val mode: Mode? = null) {
+    Attract("Idle loop"), Home("Home"),
+    Browse("Browse", Mode.Retail), Product("Product", Mode.Retail), Price("Price check", Mode.Retail),
+    Offers("Offers", Mode.Retail), Member("Member sign-in", Mode.Retail), Bag("Bag", Mode.Retail),
+    Fulfil("Collect / deliver", Mode.Retail), Contact("Receipt number", Mode.Retail),
+    Find("Find booking", Mode.Airline), Trip("Trip", Mode.Airline), Seats("Seats", Mode.Airline),
+    Bags("Bags", Mode.Airline), Extras("Extras", Mode.Airline), Review("Review", Mode.Airline),
+    Flights("Departures", Mode.Airline),
+    Pay("Pay"), Done("Done")
 }
 
 /** Where one size of a product can come from. */
@@ -99,6 +110,10 @@ fun phoneFmt(p: String) = listOf(p.take(3), p.drop(3).take(3), p.drop(6)).filter
 class Kiosk(private val scope: CoroutineScope) {
     var scr by mutableStateOf(Scr.Attract)
         private set
+    var mode by mutableStateOf(Mode.Retail)
+        private set
+    val air = Air()
+    var onMode: (Mode) -> Unit = {}
     private val hist = ArrayDeque<Scr>()
 
     var cat by mutableStateOf("All")
@@ -133,6 +148,14 @@ class Kiosk(private val scope: CoroutineScope) {
     val ships get() = deliver || bag.any { it.src != Src.Here }
     val delivery get() = if (ships && sub < 50) 4.9 else 0.0
     val total get() = sub + delivery
+    val payTotal get() = if (mode == Mode.Airline) air.total.toDouble() else total
+
+    fun switchTo(m: Mode) {
+        mode = m
+        accent = androidx.compose.ui.graphics.Color(m.accent)
+        onMode(m)
+        restart()
+    }
 
     fun prod(id: Int) = PRODUCTS.first { it.id == id }
     fun touched() { lastTouch = System.currentTimeMillis() }
@@ -143,7 +166,9 @@ class Kiosk(private val scope: CoroutineScope) {
         if (to == Scr.Attract) return restart()
         if (push && scr != to && scr != Scr.Attract) hist.addLast(scr)
         // Jumping straight to checkout from the presenter panel needs something in the bag.
-        if (to in listOf(Scr.Fulfil, Scr.Contact, Scr.Pay, Scr.Done) && bag.isEmpty()) demoBag()
+        if (to.mode != null && to.mode != mode) return
+        if (mode == Mode.Retail && to in listOf(Scr.Fulfil, Scr.Contact, Scr.Pay, Scr.Done) && bag.isEmpty()) demoBag()
+        if (mode == Mode.Airline && to !in listOf(Scr.Home, Scr.Find, Scr.Flights) && !air.loaded) air.load()
         ov = null
         tap = TapState.Idle
         scr = to
@@ -156,6 +181,7 @@ class Kiosk(private val scope: CoroutineScope) {
         cat = "All"; pid = 1; gi = 0; colour = 0; size = null
         member = false; deliver = false; phone = ""; mphone = ""; hereOnly = false
         ov = null; tap = TapState.Idle; scan = null
+        air.reset()
         scr = Scr.Attract
     }
 

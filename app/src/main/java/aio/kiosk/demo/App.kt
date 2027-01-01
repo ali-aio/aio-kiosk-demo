@@ -68,13 +68,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private val SLIDES = listOf(
+private val RETAIL_SLIDES = listOf(
     listOf("Your size", "is here.", "In this store, a store nearby, or on its way to your door. Check in ten seconds."),
     listOf("Skip", "the queue.", "Pay on this screen with a tap. Collect at the counter in five minutes."),
     listOf("Members", "save 10%.", "Sign in with your phone to see your prices."),
 )
-private val SLIDE_IMG = listOf(R.drawable.hero_sneakers to 0.24f, R.drawable.hero_store to 0f, R.drawable.hero_rack to -0.2f)
-private const val TICKER = "Free delivery over \$50   ◆   New in: Dune foam runner   ◆   Members save 10% on sneakers   ◆   " +
+private val RETAIL_IMG = listOf(R.drawable.hero_sneakers to 0.24f, R.drawable.hero_store to 0f, R.drawable.hero_rack to -0.2f)
+private const val RETAIL_TICKER = "Free delivery over \$50   ◆   New in: Dune foam runner   ◆   Members save 10% on sneakers   ◆   " +
     "Collect at counter 3 in five minutes   ◆   Need a fitting? A team member is one tap away   ◆   "
 private const val IDLE_AFTER_MS = 75_000
 
@@ -106,8 +106,15 @@ fun KioskApp(k: Kiosk) {
                     },
                 ) { s ->
                     when (s) {
-                        Scr.Attract -> Attract(k)
-                        Scr.Home -> Home(k)
+                        Scr.Attract -> if (k.mode == Mode.Airline) Attract(k, AIR_SLIDES, AIR_IMG, AIR_TICKER, "Lisbon · Terminal 1") else Attract(k)
+                        Scr.Home -> if (k.mode == Mode.Airline) AirHome(k) else Home(k)
+                        Scr.Find -> AirFind(k)
+                        Scr.Trip -> AirTrip(k)
+                        Scr.Seats -> AirSeats(k)
+                        Scr.Bags -> AirBags(k)
+                        Scr.Extras -> AirExtras(k)
+                        Scr.Review -> AirReview(k)
+                        Scr.Flights -> AirFlights(k)
                         Scr.Browse -> Browse(k)
                         Scr.Product -> ProductScreen(k)
                         Scr.Price -> PriceCheck(k)
@@ -117,7 +124,7 @@ fun KioskApp(k: Kiosk) {
                         Scr.Fulfil -> Fulfil(k)
                         Scr.Contact -> Contact(k)
                         Scr.Pay -> Pay(k)
-                        Scr.Done -> Done(k)
+                        Scr.Done -> if (k.mode == Mode.Airline) AirDone(k) else Done(k)
                     }
                 }
             }
@@ -127,9 +134,9 @@ fun KioskApp(k: Kiosk) {
         ToastBar(k, Modifier.align(Alignment.BottomCenter))
         when (k.ov) {
             Ov.Help -> Sheet(k) {
-                Eyebrow("Kiosk 2 · by the entrance")
+                Eyebrow(if (k.mode == Mode.Airline) "Kiosk 14 · check-in hall B" else "Kiosk 2 · by the entrance")
                 Disp("Someone is on the way", 58, modifier = Modifier.padding(top = 8.dp))
-                Tx("The floor team has been told you are here. It usually takes under 2 minutes.", 16, Mute,
+                Tx((if (k.mode == Mode.Airline) "An agent" else "The floor team") + " has been told you are here. It usually takes under 2 minutes.", 16, Mute,
                     modifier = Modifier.padding(top = 10.dp, bottom = 20.dp))
                 BigBtn("OK", bg = Ink, fg = Color.White, center = true) { k.ov = null }
             }
@@ -210,9 +217,19 @@ private fun Presenter(k: Kiosk) = Sheet(k) {
     }
     Tx("NFC reader: " + if (k.nfcOn) "on. A real card on the glass pays." else "off or missing. Use Simulate card tap.",
         13, Mute, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+    Eyebrow("Demo mode")
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(6.dp)) {
+        Mode.entries.forEach { m ->
+            val on = k.mode == m
+            Box(Modifier.weight(1f).height(46.dp).clip(R4).background(if (on) Ink else Color.White).tap { if (!on) k.switchTo(m) }, Alignment.Center) {
+                Tx(m.label, 13, if (on) Color.White else Ink, B6, maxLines = 1)
+            }
+        }
+    }
     Eyebrow("Jump to screen")
     Spacer(Modifier.height(8.dp))
-    Scr.entries.chunked(3).forEach { row ->
+    Scr.entries.filter { it.mode == null || it.mode == k.mode }.chunked(3).forEach { row ->
         Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
             row.forEach { s ->
                 val on = k.scr == s
@@ -226,7 +243,8 @@ private fun Presenter(k: Kiosk) = Sheet(k) {
     Eyebrow("Controls")
     Spacer(Modifier.height(8.dp))
     val controls = listOf(
-        (if (k.member) "● Member signed in" else "Member signed in") to { k.member = !k.member },
+        if (k.mode == Mode.Airline) "Sample booking" to { k.air.load(); k.go(Scr.Trip) }
+        else (if (k.member) "● Member signed in" else "Member signed in") to { k.member = !k.member },
         (if (k.reach) "● Reach mode" else "Reach mode") to { k.reach = !k.reach },
         "Simulate card tap" to { k.ov = null; k.cardTap() },
         "Idle prompt" to { if (k.scr == Scr.Attract) k.say("The idle loop is already showing") else k.ov = Ov.Idle },
@@ -246,7 +264,10 @@ private fun Presenter(k: Kiosk) = Sheet(k) {
 
 // ---------------------------------------------------------------- idle loop
 @Composable
-private fun Attract(k: Kiosk) {
+private fun Attract(
+    k: Kiosk, SLIDES: List<List<String>> = RETAIL_SLIDES, SLIDE_IMG: List<Pair<Int, Float>> = RETAIL_IMG,
+    TICKER: String = RETAIL_TICKER, place: String = "Harbour Quay store",
+) {
     var cur by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(5200); cur = (cur + 1) % SLIDES.size } }
     val drift by rememberInfiniteTransition(label = "drift").animateFloat(
@@ -274,7 +295,7 @@ private fun Attract(k: Kiosk) {
         }
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 40.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Logo(k, Color.White)
-            Eyebrow("Harbour Quay store", Color(0xD9FFFFFF))
+            Eyebrow(place, Color(0xD9FFFFFF))
         }
 
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {

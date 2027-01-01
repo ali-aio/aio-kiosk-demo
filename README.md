@@ -2,18 +2,34 @@
 
 Sales demo app for the AIO Kiosk 22 (22" portrait, 1080x1920). Package `aio.kiosk.demo`.
 
-It shows what the kiosk can do outside restaurants. The first mode is **retail**, built around a
-sample store called Kestrel. Airline and healthcare modes come next and will share the same shell.
+It shows what the kiosk can do outside restaurants. One app, one mode per vertical, each with its
+own sample brand and accent colour:
+
+- **Retail**: a store called Kestrel.
+- **Airline**: check-in for an airline called Tern.
+- Healthcare comes next.
+
+Switch mode from the presenter panel. The app reopens in the mode it was last in.
 
 Everything is sample data. No stock system, loyalty system or payment provider is connected, and
 no money moves.
 
 ## What it shows
 
+### Retail
+
 Idle loop, home, browse, product page with stock by size (in this store, a nearby store, online),
 aisle map, price check, offers, member sign-in by phone, bag, collect or deliver, receipt number,
 tap to pay, order ticket. Also: call staff, reach mode for seated use, and a privacy timeout that
 clears the session after 75 seconds without a touch.
+
+### Airline
+
+Idle loop, home with a live-style departures board, booking lookup by reference, trip summary,
+seat map with paid rows, extra bags, extras (fast track, priority boarding, lounge), dangerous
+goods confirmation, tap to pay, boarding passes as codes to scan with a phone, gate and bag-drop
+directions. The kiosk has no printer, so passes go to the phone and bag tags are fitted at the
+counter. With nothing to pay, check-in completes without the pay screen.
 
 ## NFC
 
@@ -29,7 +45,7 @@ The pay target is drawn where the reader sits behind the glass (x 415-670, y 130
 
 ## Presenter panel
 
-Long-press the Kestrel logo on any screen. From there: jump to a screen, switch member prices or
+Long-press the logo on any screen. From there: change mode, jump to a screen, switch member prices or
 reach mode, simulate a card tap, show the idle prompt, restart. It also says whether the NFC
 reader is on.
 
@@ -55,6 +71,7 @@ Install: `adb install -r app-release.apk`
   - `Ui.kt`: colours, type, icons, shared components
   - `App.kt`: shell and the shopping screens
   - `Checkout.kt`: price check, offers, member, bag and checkout screens
+  - `Airline.kt`: airline data, check-in state and screens
 - `app/src/main/res/drawable-nodpi/`: photos
 - `prototype/`: the earlier browser version of the same design, kept for quick sharing
 

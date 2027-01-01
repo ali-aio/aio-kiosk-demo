@@ -44,26 +44,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private val PAD = Modifier.padding(horizontal = 22.dp)
+val PAD = Modifier.padding(horizontal = 22.dp)
 
 @Composable
-private fun Head(title: String, sub: String? = null, size: Int = 68) = Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 24.dp)) {
+fun Head(title: String, sub: String? = null, size: Int = 68) = Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 24.dp)) {
     Disp(title, size)
     if (sub != null) Tx(sub, 16, Mute, B4, Modifier.padding(top = 10.dp).width(460.dp), lh = 1.4f)
 }
 
 @Composable
-private fun Scroll(content: @Composable () -> Unit) =
+fun Scroll(content: @Composable () -> Unit) =
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content(); Spacer(Modifier.height(22.dp)) }
 
 @Composable
-private fun SumRow(label: String, value: String, color: Color = Soft, face: Face = B4) =
+fun SumRow(label: String, value: String, color: Color = Soft, face: Face = B4) =
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.SpaceBetween) {
         Tx(label, 15, color, face); Tx(value, 15, color, face)
     }
 
 @Composable
-private fun TotalRow(label: String, value: String) = Column(Modifier.padding(top = 10.dp)) {
+fun TotalRow(label: String, value: String) = Column(Modifier.padding(top = 10.dp)) {
     Box(Modifier.fillMaxWidth().height(1.5.dp).background(Ink))
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
         Tx(label, 13, Ink, B7, Modifier.padding(bottom = 6.dp), upper = true, ls = 0.14f, lh = 1f)
@@ -318,7 +318,7 @@ fun Pay(k: Kiosk) = Column(Modifier.fillMaxSize().background(Ink)) {
     TopBar(k, dark = true)
     Column(Modifier.fillMaxWidth().padding(top = 50.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Eyebrow("To pay", DarkMute)
-        Tx(money(k.total), 150, Color.White, DISP, lh = 0.95f, modifier = Modifier.padding(top = 6.dp))
+        Tx(money(k.payTotal), 150, Color.White, DISP, lh = 0.95f, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.padding(top = 18.dp), Arrangement.spacedBy(8.dp)) {
             listOf("Card", "Phone", "Watch").forEach {
                 Box(Modifier.border(1.dp, Color(0xFF39423E), RoundedCornerShape(2.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -367,7 +367,7 @@ fun Done(k: Kiosk) {
 }
 
 @Composable
-private fun TicketRow(icon: String, title: String, sub: String) = Column {
+fun TicketRow(icon: String, title: String, sub: String) = Column {
     Row(Modifier.padding(horizontal = 22.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
         Ico(icon, Ink, 26.dp)
         Spacer(Modifier.width(14.dp))
